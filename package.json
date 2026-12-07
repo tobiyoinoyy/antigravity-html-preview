@@ -1,0 +1,18 @@
+{
+  "name": "antigravity-html-preview",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Antigravity plugin to render local HTML files directly in the right side panel.",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "esbuild": "^0.28.0"
+  }
+}

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML Preview</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--color-background-primary, #141416);
+      color: var(--color-text-primary, #e6e7eb);
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif);
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+    [hidden] {
+      display: none !important;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Compact toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 40px;
+      padding: 0 10px;
+      flex-shrink: 0;
+      background: var(--color-background-secondary, #1c1d21);
+      border-bottom: 1px solid var(--color-border-primary, rgba(255, 255, 255, 0.1));
+    }
+    .toolbar-left,
+    .toolbar-center,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .toolbar-left {
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    .toolbar-center {
+      flex: 0 0 auto;
+    }
+    .toolbar-right {
+      flex: 0 0 auto;
+    }
+
+    .file-name {
+      font-weight: 500;
+      font-size: 12.5px;
+      color: var(--color-text-primary, #e6e7eb);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .mount-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1.4;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mount-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .mount-badge.is-mounted {
+      background: var(--color-background-success, rgba(46, 160, 67, 0.16));
+      color: var(--color-text-success, #3fb950);
+    }
+    .mount-badge.is-mounted::before {
+      background: currentColor;
+    }
+    .mount-badge.is-memory {
+      background: var(--color-background-warning, rgba(210, 153, 34, 0.16));
+      color: var(--color-text-warning, #d29922);
+    }
+    .mount-badge.is-memory::before {
+      background: currentColor;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--color-background-tertiary, rgba(128, 128, 128, 0.14));
+      border: 1px solid var(--color-border-secondary, rgba(128, 128, 128, 0.18));
+    }
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--color-text-secondary, #9aa0a6);
+      font: inherit;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+    .seg-btn:hover {
+      color: var(--color-text-primary, #e6e7eb);
+    }
+    .seg-btn.is-active {
+      background: var(--color-background-primary, #141416);
+      color: var(--color-text-primary, #e6e7eb);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      font-weight: 500;
+    }
+
+    .icon-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--color-border-secondary, rgba(128, 128, 128, 0.22));
+      background: transparent;
+      color: var(--color-text-secondary, #9aa0a6);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+    .icon-btn:hover:not(:disabled) {
+      background: var(--color-background-tertiary, rgba(128, 128, 128, 0.14));
+      color: var(--color-text-primary, #e6e7eb);
+    }
+    .icon-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .icon-btn.primary {
+      background: #1f6feb;
+      border-color: #1f6feb;
+      color: #ffffff;
+    }
+    .icon-btn.primary:hover:not(:disabled) {
+      background: #2f81f7;
+      border-color: #2f81f7;
+      color: #ffffff;
+    }
+
+    /* Relative assets hint banner */
+    .relative-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+      font-size: 12px;
+      background: var(--color-background-warning, rgba(210, 153, 34, 0.14));
+      color: var(--color-text-primary, #e6e7eb);
+      border-bottom: 1px solid var(--color-border-warning, rgba(210, 153, 34, 0.35));
+    }
+    .relative-banner span {
+      white-space: nowrap;
+    }
+    .relative-banner input {
+      flex: 1 1 200px;
+      min-width: 120px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--color-border-primary, rgba(128, 128, 128, 0.3));
+      background: var(--color-background-primary, #141416);
+      color: var(--color-text-primary, #e6e7eb);
+      font: inherit;
+      font-size: 12px;
+    }
+
+    /* Preview stage */
+    .preview-stage {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: auto;
+      background: var(--color-background-secondary, #1c1d21);
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+    .preview-stage[data-vp="desktop"],
+    .preview-stage[data-vp="mobile"] {
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+    }
+    .iframe-wrap {
+      width: 100%;
+      height: 100%;
+      transform-origin: top center;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .preview-stage[data-vp="desktop"] .iframe-wrap,
+    .preview-stage[data-vp="mobile"] .iframe-wrap {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--color-border-primary, rgba(128, 128, 128, 0.25));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+    }
+    .preview-frame {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #ffffff;
+    }
+
+    /* Source editor view */
+    .source-view {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      background: var(--color-background-primary, #141416);
+    }
+    .source-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--color-border-primary, rgba(128, 128, 128, 0.2));
+      background: var(--color-background-secondary, #1c1d21);
+    }
+    .source-meta {
+      font-size: 12px;
+      color: var(--color-text-secondary, #9aa0a6);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    }
+    .source-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .source-editor {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      resize: none;
+      border: 0;
+      outline: none;
+      padding: 12px 14px;
+      background: var(--color-background-primary, #141416);
+      color: var(--color-text-primary, #e6e7eb);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+      font-size: 12.5px;
+      line-height: 1.55;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    /* Picker view */
+    .picker-view {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .picker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .picker-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .picker-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--color-text-secondary, #9aa0a6);
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .text-input {
+      flex: 1 1 auto;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--color-border-primary, rgba(128, 128, 128, 0.28));
+      background: var(--color-background-secondary, #1c1d21);
+      color: var(--color-text-primary, #e6e7eb);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .text-input:focus {
+      border-color: var(--color-ring-primary, #1f6feb);
+    }
+    .drop-zone {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px dashed var(--color-border-primary, rgba(128, 128, 128, 0.35));
+      text-align: center;
+      color: var(--color-text-secondary, #9aa0a6);
+      font-size: 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drop-zone.is-dragover {
+      border-color: #1f6feb;
+      background: rgba(31, 111, 235, 0.1);
+      color: var(--color-text-primary, #e6e7eb);
+    }
+    .recent-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .recent-head-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-secondary, #9aa0a6);
+    }
+    .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .recent-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--color-background-secondary, #1c1d21);
+      color: var(--color-text-primary, #e6e7eb);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .recent-item:hover {
+      border-color: var(--color-border-primary, rgba(128, 128, 128, 0.35));
+      background: var(--color-background-tertiary, rgba(128, 128, 128, 0.14));
+    }
+    .recent-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .recent-name {
+      font-weight: 500;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recent-dir {
+      font-size: 11.5px;
+      color: var(--color-text-secondary, #9aa0a6);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recent-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--color-text-tertiary, #7d8590);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .empty-hint {
+      padding: 20px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--color-text-secondary, #9aa0a6);
+    }
+
+    /* Loading & Error views */
+    .center-view {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+    }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid var(--color-border-primary, rgba(128, 128, 128, 0.25));
+      border-top-color: #1f6feb;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .center-view h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .center-view p {
+      margin: 0;
+      max-width: 440px;
+      color: var(--color-text-secondary, #9aa0a6);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      background: var(--color-background-inverse, #24292f);
+      color: var(--color-text-inverse, #ffffff);
+      font-size: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 999;
+    }
+    .toast.is-error {
+      background: #cf222e;
+      color: #ffffff;
+    }
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 560px) {
+      .mount-badge {
+        display: none;
+      }
+      .file-name {
+        max-width: 110px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="toolbar" id="toolbar" hidden>
+      <div class="toolbar-left">
+        <button type="button" class="icon-btn" id="pickerBtn" title="切换其他本地 HTML 文件">文件</button>
+        <span class="file-name" id="fileName">HTML Preview</span>
+        <span class="mount-badge is-mounted" id="mountBadge">本地资源已挂载</span>
+      </div>
+
+      <div class="toolbar-center">
+        <div class="segmented" role="tablist" aria-label="视图模式">
+          <button type="button" class="seg-btn is-active" id="tabPreview">预览</button>
+          <button type="button" class="seg-btn" id="tabSource">源码</button>
+        </div>
+
+        <div class="segmented" id="viewportGroup" role="group" aria-label="视口宽度">
+          <button type="button" class="seg-btn is-active" data-vp="full" title="自适应侧栏宽度">自适应</button>
+          <button type="button" class="seg-btn" data-vp="desktop" title="桌面 1280px">桌面</button>
+          <button type="button" class="seg-btn" data-vp="mobile" title="手机 390px">手机</button>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button type="button" class="icon-btn" id="reloadBtn" title="重新加载">刷新</button>
+        <button type="button" class="icon-btn" id="openExternalBtn" title="在系统浏览器中打开">浏览器</button>
+      </div>
+    </header>
+
+    <div class="relative-banner" id="relativeBanner" hidden>
+      <span>检测到相对路径资源，可指定原文件路径以加载同目录素材：</span>
+      <input type="text" id="bannerPathInput" placeholder="粘贴本地 .html 绝对路径或 file:// 链接" />
+      <button type="button" class="icon-btn primary" id="bannerMountBtn">挂载</button>
+      <button type="button" class="icon-btn" id="bannerDismissBtn">忽略</button>
+    </div>
+
+    <div class="center-view" id="loadingView">
+      <div class="spinner"></div>
+      <p id="loadingText">正在初始化 HTML 预览器...</p>
+    </div>
+
+    <div class="center-view" id="errorView" hidden>
+      <h3 id="errorTitle">渲染失败</h3>
+      <p id="errorMsg"></p>
+      <button type="button" class="icon-btn primary" id="errorRetryBtn">重试 / 选择其他文件</button>
+    </div>
+
+    <div class="picker-view" id="pickerView" hidden>
+      <div class="picker-header">
+        <div>
+          <h2 class="picker-title">HTML Preview</h2>
+          <p class="picker-sub">选择或输入本地 .html 文件路径，在右侧栏完整渲染页面与相对路径资源</p>
+        </div>
+        <button type="button" class="icon-btn" id="pickerBackBtn" hidden>返回当前预览</button>
+      </div>
+
+      <div class="input-row">
+        <input
+          type="text"
+          class="text-input"
+          id="pathInput"
+          placeholder="输入本地 HTML 路径（如 ~/Desktop/demo/index.html 或 file:///...）"
+        />
+        <button type="button" class="icon-btn primary" style="height: 34px; padding: 0 14px;" id="openPathBtn">打开预览</button>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        也可以将本地 .html 文件直接拖放到此处预览
+      </div>
+
+      <div class="recent-head">
+        <span class="recent-head-label">最近的本地 HTML 文件</span>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <input
+            type="text"
+            class="text-input"
+            id="searchRecentInput"
+            style="height: 26px; width: 190px; font-size: 12px;"
+            placeholder="筛选文件名或目录..."
+          />
+          <button type="button" class="icon-btn" id="refreshRecentBtn">刷新</button>
+        </div>
+      </div>
+
+      <div class="recent-list" id="recentList"></div>
+    </div>
+
+    <main class="preview-stage" id="previewStage" data-vp="full" hidden>
+      <div class="iframe-wrap" id="iframeWrap">
+        <iframe
+          id="previewFrame"
+          class="preview-frame"
+          title="HTML Preview"
+          allow="clipboard-read; clipboard-write"
+        ></iframe>
+      </div>
+    </main>
+
+    <section class="source-view" id="sourceView" hidden>
+      <div class="source-bar">
+        <span class="source-meta" id="sourceMeta"></span>
+        <div class="source-actions">
+          <button type="button" class="icon-btn" id="copySourceBtn">复制源码</button>
+          <button type="button" class="icon-btn primary" id="saveSourceBtn" hidden disabled>保存 (⌘S)</button>
+        </div>
+      </div>
+      <textarea class="source-editor" id="sourceEditor" spellcheck="false"></textarea>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script id="error-guard">
+    (function () {
+      function showFatal(msg) {
+        var loading = document.getElementById("loadingView");
+        var err = document.getElementById("errorView");
+        var title = document.getElementById("errorTitle");
+        var body = document.getElementById("errorMsg");
+        if (loading) loading.hidden = true;
+        if (err) err.hidden = false;
+        if (title) title.textContent = "HTML 预览器初始化异常";
+        if (body) body.textContent = String(msg || "未知错误");
+      }
+      window.addEventListener("error", function (e) {
+        showFatal((e && e.message) || "脚本执行错误");
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        var r = e && e.reason;
+        showFatal((r && r.message) || String(r || "未处理的异步异常"));
+      });
+    })();
+  </script>
+  <!--__BUNDLE_SCRIPT__-->
+</body>
+</html>
